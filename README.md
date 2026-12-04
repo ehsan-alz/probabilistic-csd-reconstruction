@@ -120,9 +120,12 @@ Per-device spread at this budget: F1@1 mean 0.817, sd 0.138, min 0.281, max 0.94
 From `results/4-5-6-7-8_rays_40-50-60_points_500_samples/two_step/table.csv`
 (`run_19_two_step.py`) and `equal_seeds.csv` (`run_23_equal_seeds.py`).
 8 rays × 60 points, 50 held-out test devices; measured = fraction of the
-plane measured by the rays and the sweeps together. Every detector
-threshold is chosen on the 75 validation devices; the test devices only
-report.
+plane measured by the rays and the sweeps together. Every step detector
+(guided sweeps, uniform-grid sweeps, raster, full scan) keeps the pixels
+whose step value exceeds the q-quantile of that device's step values; the
+quantile level q is chosen on the 75 validation devices for each method
+and setting, so the numerical threshold is computed per device. The test
+devices only report.
 
 | method | measured (%) | precision | recall | F1@1 |
 |---|---|---|---|---|
@@ -224,7 +227,7 @@ pixel over the whole plane, measured or not.*
 | **Network input** | 2 channels: the raw sensor value where a ray passed, and a visited mask, so "measured and low" is distinguishable from "never measured". |
 | **Network** | fully convolutional U-Net, depth 3 (32→64→128, bottleneck 256), sigmoid head → one probability per pixel; 1 949 409 trainable parameters, the same for every budget. One model is trained per budget, 50 epochs, keeping the epoch with the best validation F1@1. |
 | **Loss** | BCEWithLogits with the positive class weighted by its rarity (capped at 8) + soft Dice. Adam 1e-3, batch 16. |
-| **Step 2** | local sweeps of half-width ±w (w = 1, 2, 3 px) around the binarized U-Net output, acquired row by row; every swept pixel is tested by the 3-pixel step detector r_k = \|d_k − d_{k−1}\| / (\|d_{k−1}\| + s), along each gate direction in which both neighbours were measured. One detector threshold, chosen on the validation devices. |
+| **Step 2** | local sweeps of half-width ±w (w = 1, 2, 3 px) around the binarized U-Net output, acquired row by row; every swept pixel is tested by the 3-pixel step detector r_k = \|d_k − d_{k−1}\| / (\|d_{k−1}\| + s), along each gate direction in which both neighbours were measured. A pixel is kept if its step value exceeds the q-quantile of the step values of that device's tested pixels: the quantile level q is chosen on the validation devices for each half-width (q = 0.6 at ±1 and ±2 px, 0.7 at ±3 px) and applied unchanged to every test device, so the numerical threshold is computed per device from its own step values. |
 | **Metric** | tolerant **F1@τ**: a predicted pixel counts when a true line pixel lies within τ, and vice versa. τ = 0…3 are all reported. |
 
 ## Limitations

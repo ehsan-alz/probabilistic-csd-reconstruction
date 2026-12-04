@@ -56,7 +56,7 @@ costs one training run.
 | `run_16_charge_states.py` | charge states (n1, n2) labelled from the full CSD and from every U-Net line map, scored against the simulator's charge states |
 | `run_17_few_electron.py` | the same, scored on the few-electron region only, with an optional straight-line repair of the U-Net maps |
 | `run_18_equal_cost.py` | the conventional route (rays + interpolation, or a coarse raster) at exactly the U-Net's measurement budget |
-| **`run_19_two_step.py`** | **the paper's Step 2**: local sweeps of half-width ±w around the binarized U-Net output (8 × 60), every swept pixel tested by the 3-pixel step detector; compared with the U-Net alone, the full scan and an equal-cost coarse raster. Writes `<run>/two_step/table.csv` |
+| **`run_19_two_step.py`** | **the paper's Step 2**: local sweeps of half-width ±w around the binarized U-Net output (8 × 60), every swept pixel tested by the 3-pixel step detector and kept above the q-quantile of the device's step values (`sweep_lines`; q chosen on the validation devices per half-width); compared with the U-Net alone, the full scan and an equal-cost coarse raster. Writes `<run>/two_step/table.csv` |
 | `run_20_centre_line.py`, `run_21_narrow_strip.py` | earlier Step 2 variants (strip around the skeletonized centre line; a narrower strip), kept for comparison |
 | `run_22_equal_sweeps.py` | baseline: the same sweeps along every s-th row and column, without the U-Net (superseded by run_23) |
 | **`run_23_equal_seeds.py`** | **the paper's baseline**: the same local sweeps and detector around a uniform grid of points, without the U-Net, each grid measuring at least as much as the guided sweeps; writes `two_step/equal_seeds.csv` and `fig_f1_vs_measured.png` (run it after run_19) |

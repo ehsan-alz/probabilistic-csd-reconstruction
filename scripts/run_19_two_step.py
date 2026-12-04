@@ -31,7 +31,10 @@ its neighbours k-1 and k+1 along it were measured.  (Before the evening of
 were tested: two_step_inner, two_step/_band2_inner_check_version/.)
 
 Score: line accuracy F1@1, and the fraction of the plane measured.  The
-detector's one threshold is chosen on the 75 validation devices by F1@1,
+detector keeps the pixels whose step value exceeds the q-quantile of the
+step values of that device (np.quantile in sweep_lines / steps), so the
+numerical threshold is computed per device; only the quantile level q is
+chosen on the 75 validation devices by F1@1 (choose(), from QS),
 separately for every method and band; the test devices only report.
 
 Writes results/<run>/two_step/: table.csv, table.md, fig_example.png

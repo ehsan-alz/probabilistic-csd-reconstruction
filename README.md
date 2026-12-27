@@ -82,8 +82,9 @@ This is the route to the numbers below. It trains nothing.
 
 **Files that are not in Git.** The original run folder (the 15 networks, their
 splits and `comparison.csv`) and the simulated devices are too large for this
-repository. They are prepared as two archives, which are not public yet:
-`networks_and_splits.zip` and `simulated_devices.zip`. Unpack both in the
+repository. They are archived on Zenodo:
+[10.5281/zenodo.25688524](https://doi.org/10.5281/zenodo.25688524). Download
+`networks_and_splits.zip` and `simulated_devices.zip` and unpack both in the
 project root; they fill `results/4-5-6-7-8_rays_40-50-60_points_500_samples/`
 and `data/_device_pools/`. Then check the networks and splits:
 

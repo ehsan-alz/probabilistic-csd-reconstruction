@@ -19,3 +19,7 @@ authors:
     given-names: "Akira"
     affiliation: "SANKEN, Osaka University"
 license: MIT
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25688524"
+    description: "Simulated devices, data splits, trained networks and scores"

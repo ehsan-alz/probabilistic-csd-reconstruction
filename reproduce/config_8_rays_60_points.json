@@ -1,0 +1,68 @@
+{
+  "n_rays": 8,
+  "n_points": 60,
+  "sampling": "rays",
+  "n_train": 500,
+  "n_test": 50,
+  "split_mode": "device",
+  "interval_gap": 0.1,
+  "resolution": 100,
+  "split_seed": 12345,
+  "voltage_window": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+  ],
+  "offset_scale": 0.35,
+  "coulomb_peak_width": 0.01,
+  "temperature": 1e-05,
+  "seed": 0,
+  "epochs": 50,
+  "train_seed": 0,
+  "save_device_figures": true,
+  "device_figures": {
+    "charge_sensor": true,
+    "charge_sensor_gradient": true,
+    "stability_diagram": true,
+    "rays": true,
+    "rays_on_truth": true,
+    "measurement": false,
+    "ray_traces": false,
+    "panel": true,
+    "all_rays_peaks_overlay": true,
+    "ml_measurement": true,
+    "summary_total": true,
+    "summary_total_all_crosses": true
+  },
+  "figure_devices": {
+    "train": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "test": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "figure_dpi": 200,
+  "figure_size_in": 8.0,
+  "figure_cell_grid": true,
+  "name": "8_rays_60_points_500_samples"
+}

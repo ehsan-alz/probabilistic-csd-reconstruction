@@ -1,0 +1,59 @@
+{
+  "rule": "first of seeds [1, 2, 3] with best val F1@1 >= 0.55",
+  "cells": {
+    "5_rays_60_points_500_samples": {
+      "attempts": [
+        {
+          "seed": 1,
+          "best_val_f1": 0.7329617650262458,
+          "converged": true,
+          "minutes": 1.9,
+          "test_f1@1": 0.7306118698185723
+        }
+      ],
+      "chosen_seed": 1
+    },
+    "6_rays_50_points_500_samples": {
+      "attempts": [
+        {
+          "seed": 1,
+          "best_val_f1": 0.6606105418786107,
+          "converged": true,
+          "minutes": 2.0,
+          "test_f1@1": 0.66060694502225
+        }
+      ],
+      "chosen_seed": 1
+    },
+    "7_rays_60_points_500_samples": {
+      "attempts": [
+        {
+          "seed": 1,
+          "best_val_f1": 0.792641207700393,
+          "converged": true,
+          "minutes": 2.6,
+          "test_f1@1": 0.7890094660837821
+        }
+      ],
+      "chosen_seed": 1
+    },
+    "8_rays_60_points_500_samples": {
+      "attempts": [
+        {
+          "seed": 1,
+          "best_val_f1": 0.420231455655073,
+          "converged": false,
+          "minutes": 2.4
+        },
+        {
+          "seed": 2,
+          "best_val_f1": 0.8187002222068099,
+          "converged": true,
+          "minutes": 2.4,
+          "test_f1@1": 0.8167867813338288
+        }
+      ],
+      "chosen_seed": 2
+    }
+  }
+}

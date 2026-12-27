@@ -11,6 +11,11 @@ devices with default_rng(SEED) BEFORE training, and _validation_curve()
 replays exactly that, so the curve is the one the choice was really made on
 -- 75 devices held out of the 500, the test 50 never touched.
 
+The networks' thresholds were chosen with the training normalization (the
+complete diagram); the paper's Fig. 6(b) shows that curve.  By default this
+program now reads the re-scored run (measured-pixel normalization), whose
+curve is lower by at most 0.0014 and has its maximum at the same 0.6.
+
 Writes threshold_validation.png and the numbers it plotted to
 threshold_validation.json, so a caption can quote them.
 

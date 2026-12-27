@@ -9,10 +9,11 @@ device of Fig. 12 (Fig. 18, Sec. 4.3).  Derived from make_final_figure.py.
     python paper_figures/programs/make_sampling_figure.py
 
 columns: equally spaced seeds (left), U-Net + local sweeps (right);
-(a), (b) a ZOOM x ZOOM window inside one charge state (Coulomb blockade,
-    no true line within 1 px) where U-Net + sweeps measure the least;
-(c), (d) the whole grid: measured pixels and estimated lines, the two
+(user, 2026-12-05) the whole grids are the main panels and come first:
+(a), (b) the whole grid: measured pixels and estimated lines, the two
     magnified squares dashed and joined to their panels;
+(c), (d) a ZOOM x ZOOM window inside one charge state (Coulomb blockade,
+    no true line within 1 px) where U-Net + sweeps measure the least;
 (e), (f) the ZOOM x ZOOM window, with at least MIN_TRUE true-line pixels,
     where the U-Net removes the most errors.
 In each magnified panel the pixels measured in it; the fraction of the
@@ -181,6 +182,9 @@ def main():
     # whole grids (c, d) larger and close together in the centre
     FW, Z, M = 7.2, 2.45, 2.95                 # figure width, panel sides, in
     GAP, LEG = 0.30, 0.26                       # between rows, bottom margin
+    # (user, 2026-12-22) a shared horizontal legend below the two boxes
+    LEGH = 0.30
+    LEG = LEG + LEGH
     FH = LEG + 2 * Z + M + 2 * GAP + 0.40        # counts above (a), (b); tabs
     EDGE = 0.12                                 # panels inside the boxes
     fig = plt.figure(figsize=(FW, FH))
@@ -209,7 +213,7 @@ def main():
         grid(mid, *full, lw=0.12)
         true_dots(mid, yy, xx, m)
         for row, (rr, cc) in ((0, (r2, c2)), (2, (r, c))):
-            zax, lab = ax[row, k], "abef"[row + k]
+            zax, lab = ax[row, k], "cdef"[row + k]
             # the dashed square in the whole grid
             mid.add_patch(Rectangle((cc.start - 0.5, rr.start - 0.5), ZOOM,
                                     ZOOM, fill=False, ec="#444444", lw=0.8,
@@ -223,9 +227,11 @@ def main():
             true_dots(zax, ty + rr.start, tx + cc.start, m)
             frame(zax)
             letter(zax, lab)
+            # (user, 2026-12-22) local coverage of the magnified region
             zax.text(0.5, 1.02 if row == 0 else -0.02,
-                     f"{int(ms[rr, cc].sum())} of {ZOOM * ZOOM} pixels "
-                     "measured", transform=zax.transAxes, ha="center",
+                     "Local coverage: %.1f%%"
+                     % (100 * int(ms[rr, cc].sum()) / (ZOOM * ZOOM)),
+                     transform=zax.transAxes, ha="center",
                      va="bottom" if row == 0 else "top", fontsize=7,
                      color="#222222")
             # upper region: from the top corners of the square to the
@@ -238,15 +244,16 @@ def main():
                     xyB=(x_ax, y_ax), coordsB=zax.transAxes,
                     color="#888888", lw=0.6, ls="--", zorder=8))
         frame(mid)
-        letter(mid, "cd"[k])
+        letter(mid, "ab"[k])  # (user, 2026-12-05) main panels first
     # the two columns, each in a box as in Fig. 1
     from matplotlib.patches import FancyBboxPatch
     for x0_, x1_, name, colr in (
             # (user, 2026-10-27) the terms of Fig. 11 and Table II
-            (0.03, FW / 2 - 0.035, "Uniform-grid local sweeps", SLATE),
+            # (user, 2026-12-22) column names
+            (0.03, FW / 2 - 0.035, "Uniform-grid sampling", SLATE),
             (FW / 2 + 0.035, FW - 0.03,
-             "U-Net-guided local sweeps", BLUE)):
-        y0_, y1_ = 0.03, FH - 0.09
+             "U-Net-guided sampling", BLUE)):
+        y0_, y1_ = LEGH + 0.03, FH - 0.09
         fig.add_artist(FancyBboxPatch(
             (x0_ / FW, y0_ / FH), (x1_ - x0_) / FW, (y1_ - y0_) / FH,
             boxstyle="round,pad=0,rounding_size=%g" % (0.08 / FW),
@@ -256,7 +263,19 @@ def main():
                  fontsize=8, fontweight="bold", color=colr, zorder=10,
                  bbox=dict(boxstyle="square,pad=0.15", fc="white",
                            ec="none"))
-    # no legend: the caption names the colours
+    # (user, 2026-12-22) shared horizontal legend; the caption no longer
+    # names the colours
+    handles = [
+        Patch(fc=MEAS_C, ec="#999999", lw=0.4, label="Local-sweep pixels"),
+        Patch(fc=RAY_C, ec="#999999", lw=0.4, label="Ray-sampled pixels"),
+        Patch(fc=FOUND_C, ec="#999999", lw=0.4,
+              label="Detected transition pixels"),
+        Line2D([], [], ls="none", marker="o", ms=3.5, mfc=TRUE_C,
+               mec="none", label="Ground-truth transition pixels")]
+    fig.legend(handles=handles, loc="center",
+               bbox_to_anchor=(0.5, (LEGH / 2 + 0.01) / FH), ncol=4,
+               frameon=False, fontsize=7.5, handlelength=1.2,
+               handletextpad=0.5, columnspacing=1.6)
     fig.savefig(os.path.join(OUT, "fig_sampling_vs_final.png"), dpi=400)
     plt.close(fig)
 

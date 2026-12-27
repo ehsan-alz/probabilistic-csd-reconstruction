@@ -15,7 +15,7 @@ first of seeds 1, 2, 3 whose best validation F1@1 reaches COLLAPSE_VAL_F1,
 and wrote its choice to retrain_collapsed.json in the run folder.  SEEDS
 below reads that file, and model_dir() / eval_dir() point every reader at
 the chosen seed's folders (model_seed<k>/, evaluation_seed<k>/).  With
-them, all fifteen converged and 8 x 60 is the best (F1@1 0.817 at 4.7 %).
+them, all fifteen converged and 8 x 60 is the best (F1@1 0.816 at 4.7 %).
 Before, 8 x 50 was the headline as the best budget that converged.
 """
 import csv
@@ -28,7 +28,10 @@ PKG = os.path.dirname(HERE)                         # paper_figures
 ROOT = os.path.dirname(PKG)                         # the project root
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-RUN = os.environ.get("CSD_RUN", "4-5-6-7-8_rays_40-50-60_points_500_samples")
+# the paper's run (since 2026-12-27): the reported networks scored with inputs
+# scaled by the measured pixels, scripts/run_27_rescore_measured.py
+RUN = os.environ.get("CSD_RUN", "4-5-6-7-8_rays_40-50-60_points_500_samples"
+                                "_rescored_measured")
 RUN_DIR = os.path.join(ROOT, "results", RUN)
 CONFIG = os.environ.get("CSD_CONFIG", "8_rays_60_points_500_samples")
 CFG_DIR = os.path.join(RUN_DIR, CONFIG)

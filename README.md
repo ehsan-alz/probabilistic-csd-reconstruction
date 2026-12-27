@@ -35,38 +35,98 @@ to run on a real device, which has not yet been done.
 (d)–(i) Signal along the traces and its step value against the threshold
 (dashed): the purple trace crosses a true line (kept) and a false
 prediction (rejected). (j)–(l) All measured points and the retained lines
-(dark blue) with the true lines (red dots).*
+(dark blue) with the true lines (red dots). Drawn with the original input
+scaling; with the scaling used for the scores below, one swept pixel of this
+device changes.*
 
 ## Install
 
 ```bash
-git clone https://github.com/Ehsan-Japan/probabilistic-csd-reconstruction
+git clone https://github.com/ehsan-alz/probabilistic-csd-reconstruction
 cd probabilistic-csd-reconstruction
 pip install -r requirements.txt        # or:  pip install -e .
 ```
 
-## Reproduce the paper
+## How the input is normalized
+
+The signal channel is scaled to [0, 1] per device. The paper's networks were
+trained and scored with two different scalings:
+
+| | minimum and maximum taken from |
+|---|---|
+| **training** (and the choice of epoch and probability threshold) | the complete simulated diagram |
+| **inference** (every score below, and the choice of q in Step 2) | the measured ray pixels only |
+
+The complete diagram is known only in simulation; a sparse measurement does
+not provide its extrema. The scores were first computed with the
+complete-diagram scaling for the test inputs too. They were therefore computed
+again from the same saved networks, without retraining, using measured pixels
+only: F1@1 changes by at most 0.002 at any budget (8 × 60: 0.817 to 0.816;
+Step 2 at ±2 px: 0.912 to 0.911). Old and new values are in
+`reproduce/reported_vs_measured.csv`.
+
+The code now scales by the measured pixels everywhere, training included, and
+refuses splits scaled the old way; `tests/test_normalisation.py` checks that no
+unmeasured pixel can reach the network.
+
+As a check, the 8 × 60 network was retrained with four seeds per scaling
+(`run_25`, `run_26`; `reproduce/retraining_8x60_statistics.json`). The
+converged networks give a test F1@1 of 0.812 ± 0.006 (complete diagram, three
+of four runs converged) and 0.805 ± 0.007 (measured pixels, four of four, although
+two of these collapsed after their best epoch). The difference is small, but so
+few runs do not show that the scalings are equivalent.
+
+## Reproduce the paper from the saved networks
+
+This is the route to the numbers below. It trains nothing.
+
+**Files that are not in Git.** The original run folder (the 15 networks, their
+splits and `comparison.csv`) and the simulated devices are too large for this
+repository. They are prepared as two archives, which are not public yet:
+`networks_and_splits.zip` and `simulated_devices.zip`. Unpack both in the
+project root; they fill `results/4-5-6-7-8_rays_40-50-60_points_500_samples/`
+and `data/_device_pools/`. Then check the networks and splits:
 
 ```bash
-# Step 1 -- simulate 550 devices, train one U-Net per ray budget, score it
-python scripts/run_1_generate_dataset.py
-python scripts/run_2_train_model.py
-python scripts/run_3_evaluate_model.py
-python scripts/run_4_compare_configs.py
-python scripts/run_6_threshold_report.py   # probability maps + threshold
-python scripts/run_9_update_readme.py      # rewrites the Step 1 table below
-
-# Step 2 -- local sweeps around the 8 x 60 prediction, and the baseline
-python scripts/run_19_two_step.py          # -> two_step/table.csv
-python scripts/run_23_equal_seeds.py       # -> two_step/equal_seeds.csv, fig_f1_vs_measured.png
+sha256sum -c reproduce/SHA256SUMS
 ```
 
-`python scripts/run_0_full_sweep.py` runs Step 1 in one command. Every
-script, including the side studies (virtual gates, charge-state labelling,
-earlier Step 2 variants), is described in
-**[`scripts/README.md`](scripts/README.md)**. Results are written to
-`results/<run name>/`, which is not tracked; the numbers below are copied
-from it.
+Then, on the CPU as for the paper (a GPU changes the fourth decimal):
+
+```bash
+export CUDA_VISIBLE_DEVICES=-1             # PowerShell: $env:CUDA_VISIBLE_DEVICES = "-1"
+python scripts/run_27_rescore_measured.py  # Step 1, all 15 budgets
+python scripts/run_19_two_step.py          # Step 2
+python scripts/run_23_equal_seeds.py       # its uniform-grid baseline
+python scripts/run_9_update_readme.py      # rewrites the Step 1 table below
+```
+
+The output goes to
+`results/4-5-6-7-8_rays_40-50-60_points_500_samples_rescored_measured/`.
+Compare `comparison.csv`, `two_step/table.csv` and `two_step/equal_seeds.csv`
+there with the copies in `reproduce/`, which also holds the study
+configuration (`config_8_rays_60_points.json`; the other budgets differ only in
+`n_rays` and `n_points`) and the choice of training seeds
+(`retrain_collapsed.json`). The software versions are in
+`reproduce/environment.txt`.
+
+## Run the study from scratch
+
+```bash
+python scripts/run_0_full_sweep.py         # Step 1: simulate, train, score
+export CSD_RUN=<the folder it wrote under results/>
+python scripts/run_19_two_step.py          # Step 2
+python scripts/run_23_equal_seeds.py
+```
+
+This does **not** give the paper's networks back: the code now trains with
+measured-pixel scaling and with gradient clipping, which the paper's runs did
+not use, and training on a GPU is not repeatable even with a fixed seed. Some
+trainings do not converge (validation F1@1 below 0.55);
+`run_10_retrain_collapsed.py` holds the rule used for them.
+
+Every script, including the side studies, is described in
+**[`scripts/README.md`](scripts/README.md)**. `results/` is not tracked.
 
 <!-- RESULTS:BEGIN -->
 
@@ -74,27 +134,27 @@ from it.
 
 ## Results
 
-From `results/4-5-6-7-8_rays_40-50-60_points_500_samples/`. 15 measurement budgets, 500 training and 50 held-out devices (disjoint by device ID, seed 12345), 100 × 100 px diagrams.
+From `results/4-5-6-7-8_rays_40-50-60_points_500_samples_rescored_measured/`. 15 measurement budgets, 500 training and 50 held-out devices (disjoint by device ID, seed 12345), 100 × 100 px diagrams.
 
 ### Every budget
 
 | rays × points | coverage (%) | threshold | precision | recall | F1@0 | F1@1 |
 |---|---|---|---|---|---|---|
-| 4 × 40 | 1.57 | 0.6 | 0.617 | 0.719 | 0.335 | 0.660 |
-| 5 × 40 | 1.94 | 0.6 | 0.625 | 0.813 | 0.363 | 0.701 |
-| 6 × 40 | 2.33 | 0.4 | 0.683 | 0.804 | 0.378 | 0.735 |
-| 7 × 40 | 2.72 | 0.3 | 0.700 | 0.819 | 0.396 | 0.747 |
-| 8 × 40 | 3.11 | 0.6 | 0.748 | 0.830 | 0.426 | 0.783 |
-| 4 × 50 | 1.95 | 0.5 | 0.628 | 0.758 | 0.350 | 0.683 |
-| 5 × 50 | 2.44 | 0.7 | 0.709 | 0.773 | 0.394 | 0.736 |
-| 6 × 50\* | 2.94 | 0.7 | 0.625 | 0.713 | 0.344 | 0.661 |
-| 7 × 50 | 3.42 | 0.7 | 0.696 | 0.796 | 0.396 | 0.738 |
-| 8 × 50 | 3.88 | 0.7 | 0.786 | 0.815 | 0.449 | 0.796 |
-| 4 × 60 | 2.35 | 0.6 | 0.623 | 0.736 | 0.348 | 0.670 |
-| 5 × 60\* | 2.96 | 0.5 | 0.674 | 0.809 | 0.393 | 0.731 |
-| 6 × 60 | 3.52 | 0.6 | 0.732 | 0.822 | 0.422 | 0.772 |
+| 4 × 40 | 1.57 | 0.6 | 0.617 | 0.715 | 0.333 | 0.658 |
+| 5 × 40 | 1.94 | 0.6 | 0.625 | 0.813 | 0.362 | 0.701 |
+| 6 × 40 | 2.33 | 0.4 | 0.683 | 0.802 | 0.378 | 0.734 |
+| 7 × 40 | 2.72 | 0.3 | 0.700 | 0.819 | 0.397 | 0.747 |
+| 8 × 40 | 3.11 | 0.6 | 0.748 | 0.829 | 0.426 | 0.783 |
+| 4 × 50 | 1.95 | 0.5 | 0.628 | 0.756 | 0.349 | 0.682 |
+| 5 × 50 | 2.44 | 0.7 | 0.708 | 0.773 | 0.394 | 0.736 |
+| 6 × 50\* | 2.94 | 0.7 | 0.625 | 0.711 | 0.344 | 0.660 |
+| 7 × 50 | 3.42 | 0.7 | 0.696 | 0.796 | 0.396 | 0.739 |
+| 8 × 50 | 3.88 | 0.7 | 0.786 | 0.814 | 0.448 | 0.795 |
+| 4 × 60 | 2.35 | 0.6 | 0.623 | 0.733 | 0.346 | 0.668 |
+| 5 × 60\* | 2.96 | 0.5 | 0.674 | 0.809 | 0.393 | 0.730 |
+| 6 × 60 | 3.52 | 0.6 | 0.731 | 0.822 | 0.421 | 0.771 |
 | 7 × 60\* | 4.10 | 0.4 | 0.756 | 0.837 | 0.438 | 0.789 |
-| **8 × 60**\* | 4.66 | 0.6 | 0.806 | 0.836 | 0.469 | **0.817** |
+| **8 × 60**\* | 4.66 | 0.6 | 0.805 | 0.835 | 0.468 | **0.816** |
 
 Budgets marked \* were retrained from a different random initialisation.
 
@@ -104,21 +164,21 @@ The threshold is not 0.5 and is not tuned on the test devices: it is chosen on a
 
 | τ | precision@τ | recall@τ | F1@τ | coverage@τ |
 |---|---|---|---|---|
-| 0 | 0.412 | 0.554 | 0.469 | 4.66 % |
-| **1** | 0.806 | 0.836 | **0.817** | 18.91 % |
-| 2 | 0.905 | 0.912 | 0.905 | 33.12 % |
-| 3 | 0.947 | 0.950 | 0.946 | 47.37 % |
+| 0 | 0.411 | 0.553 | 0.468 | 4.66 % |
+| **1** | 0.805 | 0.835 | **0.816** | 18.91 % |
+| 2 | 0.905 | 0.911 | 0.904 | 33.12 % |
+| 3 | 0.947 | 0.950 | 0.945 | 47.37 % |
 
 `coverage@τ` is how far the measurement itself reaches at that tolerance: the fraction of the plane within τ pixels of a measured pixel. At τ = 0 it is the plain coverage, 4.66 %. Read the two columns together — a tolerant score is only evidence of recovery while the tolerance stays small against the plane.
 
-Per-device spread at this budget: F1@1 mean 0.817, sd 0.138, min 0.281, max 0.945 over 50 held-out devices. Pixel accuracy is not reported as a result — predicting no line anywhere already scores 92.9 %.
+Per-device spread at this budget: F1@1 mean 0.816, sd 0.138, min 0.283, max 0.945 over 50 held-out devices. Pixel accuracy is not reported as a result — predicting no line anywhere already scores 92.9 %.
 
 <!-- RESULTS:END -->
 
 ## Step 2 results — local sweeps around the prediction
 
-From `results/4-5-6-7-8_rays_40-50-60_points_500_samples/two_step/table.csv`
-(`run_19_two_step.py`) and `equal_seeds.csv` (`run_23_equal_seeds.py`).
+From `reproduce/two_step_table.csv` (`run_19_two_step.py`) and
+`reproduce/two_step_equal_seeds.csv` (`run_23_equal_seeds.py`).
 8 rays × 60 points, 50 held-out test devices; measured = fraction of the
 plane measured by the rays and the sweeps together. Every step detector
 (guided sweeps, uniform-grid sweeps, raster, full scan) keeps the pixels
@@ -129,10 +189,10 @@ devices only report.
 
 | method | measured (%) | precision | recall | F1@1 |
 |---|---|---|---|---|
-| U-Net prediction (Step 1) | 4.7 | 0.806 | 0.836 | 0.817 |
-| U-Net-guided local sweeps, ±1 px | 25.9 | 0.940 | 0.815 | 0.870 |
+| U-Net prediction (Step 1) | 4.7 | 0.805 | 0.835 | 0.816 |
+| U-Net-guided local sweeps, ±1 px | 25.8 | 0.940 | 0.815 | 0.870 |
 | uniform-grid local sweeps, every 4 px | 31.2 | 0.636 | 0.244 | 0.338 |
-| **U-Net-guided local sweeps, ±2 px** | 37.0 | 0.915 | 0.915 | **0.912** |
+| **U-Net-guided local sweeps, ±2 px** | 37.0 | 0.915 | 0.915 | **0.911** |
 | uniform-grid local sweeps, every 6 px | 37.2 | 0.893 | 0.295 | 0.432 |
 | U-Net-guided local sweeps, ±3 px | 47.0 | 0.948 | 0.935 | 0.938 |
 | uniform-grid local sweeps, every 7 px | 52.4 | 0.865 | 0.533 | 0.640 |
@@ -154,15 +214,15 @@ tabulate:
 
 Read these against the guided rows: the full scan still scores highest, at
 roughly twice the cost of the ±3 px sweeps. A strip of ±0 px (sweeping only
-the predicted pixels) measures 13.9 % and scores F1@1 = 0.702, below the
+the predicted pixels) measures 13.8 % and scores F1@1 = 0.701, below the
 U-Net alone, so it is not used.
 
 ![F1@1 against the fraction of the plane measured: U-Net prediction, U-Net-guided local sweeps and uniform-grid local sweeps.](docs/figures/two_step_f1_vs_measured.png)
 
-*F1@1 against the fraction of the plane measured, averaged over the 50 test
-devices. Blue: U-Net prediction (Step 1). Red: U-Net-guided local sweeps,
-±1, ±2, ±3 px (Step 2). Grey: the same sweeps around a uniform grid of
-points spaced 4, 6 and 7 px apart, without the U-Net.*
+*F1@1 against measurement coverage, averaged over the 50 test devices. Blue:
+Step 1. Red: U-Net-guided local sweeps of half-width w = 1, 2, 3 px (Step 2).
+Grey: the same sweeps around a uniform grid of points spaced 4, 6 and 7 px
+apart, without the U-Net.*
 
 ## Device model
 
@@ -224,7 +284,7 @@ pixel over the whole plane, measured or not.*
 | **Simulator** | QArray, constant-capacitance model (above): 14 capacitances per device, drawn uniformly from the intervals in the table. The ground truth is the exact charge-state boundary from the simulator, not an edge-detected image. Noise-free (NoNoise, nothing added afterwards). 550 devices: 500 training (75 of them validation), 50 held out. |
 | **Window** | a 2 × 2 mV window, shifted at random per device by up to 35 % of its width along each axis, so the transition lines do not appear at fixed positions in the frame. 100 × 100 px. |
 | **Measurement** | `n_rays × n_points` samples along rays from one corner. Rays are oblique, so one ray crosses both families of honeycomb edges. |
-| **Network input** | 2 channels: the raw sensor value where a ray passed, and a visited mask, so "measured and low" is distinguishable from "never measured". |
+| **Network input** | 2 channels: the sensor value where a ray passed, scaled to [0, 1] (see *How the input is normalized*), and a visited mask, so "measured and low" is distinguishable from "never measured". |
 | **Network** | fully convolutional U-Net, depth 3 (32→64→128, bottleneck 256), sigmoid head → one probability per pixel; 1 949 409 trainable parameters, the same for every budget. One model is trained per budget, 50 epochs, keeping the epoch with the best validation F1@1. |
 | **Loss** | BCEWithLogits with the positive class weighted by its rarity (capped at 8) + soft Dice. Adam 1e-3, batch 16. |
 | **Step 2** | local sweeps of half-width ±w (w = 1, 2, 3 px) around the binarized U-Net output, acquired row by row; every swept pixel is tested by the 3-pixel step detector r_k = \|d_k − d_{k−1}\| / (\|d_{k−1}\| + s), along each gate direction in which both neighbours were measured. A pixel is kept if its step value exceeds the q-quantile of the step values of that device's tested pixels: the quantile level q is chosen on the validation devices for each half-width (q = 0.6 at ±1 and ±2 px, 0.7 at ±3 px) and applied unchanged to every test device, so the numerical threshold is computed per device from its own step values. |
@@ -239,4 +299,5 @@ pixel over the whole plane, measured or not.*
 - Step 2 is run on the **simulated** charge-sensor signal, not on a device.
 - One voltage window (2 × 2 mV) and resolution (100 × 100 px) throughout.
 - Each ray budget was trained once (four of them re-trained from another
-  seed after they failed to converge); run-to-run variation was not measured.
+  seed after they failed to converge). Run-to-run variation was examined for
+  8 × 60 only.

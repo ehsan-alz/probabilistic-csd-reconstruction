@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Ehsan-Japan/probabilistic-csd-reconstruction"
+Repository = "https://github.com/ehsan-alz/probabilistic-csd-reconstruction"
 
 [tool.setuptools.packages.find]
 where = ["src"]

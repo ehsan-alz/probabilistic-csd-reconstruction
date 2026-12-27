@@ -60,6 +60,14 @@ costs one training run.
 | `run_20_centre_line.py`, `run_21_narrow_strip.py` | earlier Step 2 variants (strip around the skeletonized centre line; a narrower strip), kept for comparison |
 | `run_22_equal_sweeps.py` | baseline: the same sweeps along every s-th row and column, without the U-Net (superseded by run_23) |
 | **`run_23_equal_seeds.py`** | **the paper's baseline**: the same local sweeps and detector around a uniform grid of points, without the U-Net, each grid measuring at least as much as the guided sweeps; writes `two_step/equal_seeds.csv` and `fig_f1_vs_measured.png` (run it after run_19) |
+| `run_24_measured_norm.py` | rebuilds a split with the signal scaled by the measured pixels only (`remeasure`, used by run_27), and retrains budgets on it; the 15-budget retraining was not completed |
+| `run_25_normalisation_check.py`, `run_26_normalisation_analysis.py` | the retraining check of the paper: 8 × 60, four seeds for each scaling, no run dropped; then its statistics and figures. Writes `results/normalisation_check_8x60/` |
+| **`run_27_rescore_measured.py`** | **the paper's scores**: the 15 saved networks, not retrained, scored with the signal scaled by the measured ray pixels only. First reproduces the original table from the original inputs, and stops if it cannot. Writes `<run>_rescored_measured/` |
+
+`run_19`, `run_23` and the programs in `paper_figures/programs/` that read a
+run use `<run>_rescored_measured/` by default; set `CSD_RUN=<folder name under
+results/>` for another run. `run_20`–`run_22` compare against files kept only
+in the original run and need `CSD_RUN` set to it.
 
 `_common.py` is shared boilerplate (import path, headless plotting, the
 "resolve names → do a thing to each → report" loop). It holds no settings.

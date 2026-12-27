@@ -1940,7 +1940,7 @@ def fig_budget_ladder():
     # The same-coverage open marker (4 x 60), its arrow and note were
     # removed (your call, 2026-09-27); the finding is stated in the text.
 
-    ax.set_xlabel("fraction of the grid actually measured  (%)",
+    ax.set_xlabel("Measurement coverage (%)",
                   fontsize=9.5, color=INK)
     ax.set_ylabel("F1@1 on %d held-out devices" % N_TEST, fontsize=9.5,
                   color=INK)

@@ -60,7 +60,11 @@ from run_18_equal_cost import coarse_grid, coarse_image, native_line_map
 
 # ══ settings ══════════════════════════════════════════════════════════════
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUN = "4-5-6-7-8_rays_40-50-60_points_500_samples"
+# the paper's run: the reported networks with inputs scaled by the measured
+# pixels (run_27_rescore_measured.py).  CSD_RUN=<name> picks another run.
+RUN = os.environ.get("CSD_RUN",
+                     "4-5-6-7-8_rays_40-50-60_points_500_samples"
+                     "_rescored_measured")
 CELL = "8_rays_60_points_500_samples"
 BANDS = (0, 1, 2, 3)   # half-width of the swept band, px; 0 sweeps only the
 #                        pixels of the binarized U-Net output (2-5: see
@@ -73,6 +77,11 @@ FIG_BAND = 2
 
 RUN_DIR = os.path.join(ROOT, "results", RUN)
 OUT = os.path.join(RUN_DIR, "two_step")
+# (2026-12-22) CSD_RUN_DIR = run folder holding <CELL>/
+# train.npz and test.npz, CSD_MODEL = the checkpoint, CSD_OUT = output
+# folder.  Unset: the run named above.
+RUN_DIR = os.environ.get("CSD_RUN_DIR", RUN_DIR)
+OUT = os.environ.get("CSD_OUT", os.path.join(RUN_DIR, "two_step"))
 
 
 def load(net, thr, split):
@@ -368,7 +377,8 @@ def fig_curve(rows, path):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    net, ck = grid_train.load(os.path.join(RUN_DIR, CELL,
+    net, ck = grid_train.load(os.environ.get("CSD_MODEL") or
+                              os.path.join(RUN_DIR, CELL,
                                            model_dir(RUN_DIR, CELL),
                                            "unet.pt"))
     thr = float(ck["threshold"])
